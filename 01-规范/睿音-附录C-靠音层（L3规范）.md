@@ -85,7 +85,7 @@ L3 的输出必须带**层标**（文字里加引号或标注 L3），不许和 
 
 | 文件 | 内容 | 规模 |
 | --- | --- | --- |
-| `靠音-构件表.csv` | 中文音节 → 英文构件 + 强度 | 50 个音节、69 条构件 |
+| `靠音-构件表.csv` | 中文音节 → 英文构件 + 强度 | 51 个音节、70 条构件（V0.6 补 de） |
 | `靠音-名池.csv` | 英文名 → 性别 + 构件拆分 + 音键 | 178 个 |
 | `靠音-姓池.csv` | 姓 → 通行靠音写法 + 强度 | 90 个姓 |
 | `姓氏-地区对照表.csv` | 同一汉字在大陆/台/港/澳/闽/韩/日/越的姓拼法 + 碰撞备注 | 98 行（97 个姓池字 + 曾 1 行） |
@@ -186,3 +186,17 @@ L3 的输出必须带**层标**（文字里加引号或标注 L3），不许和 
 - **澳门**：葡语/英文名在前 + 粤语姓（Fernando Chui、Edmund Ho），名两词分开、无连字符（Chui Sai On、Ho Iat Seng）。
 - **闽南（新马）**：英文名 + 闽南拼法姓（Tan、Lim、Ong、Teo、Chua、Ng、Goh、Yeo），拼法即 POJ/潮州音的英文化，
   不带声调符号；老一辈也有全闽南拼法名（如 Tan Ah Kow），与台港的 WG/粤语姓并行。
+
+---
+
+## C.12 转写层边界规则 R1/R2（V0.6 新增，2026-12-08）
+
+起因：用户实测 `lyo-duh-hwah`（刘德华）读不出来。根因不在某个字，在 L1 的拼合方式：INIT + FIN 机械相加时，裸辅音声母后接 y/w 开头韵母，拼出英文词首不存在的簇。修的是规则，不是单个字；规则一改，全字表与模拟器同步重生成。
+
+- **R1（ly→li）**：声母 l 后，y 开头韵母的 y 改拼 i。只动 l：ny-/by-/my-/dy-/ty-/gy-/ky-/hy- 本来就是英文词首（nylon、by、myth、dye、typhoon、gym、Kyoto、Hugh），不动；j/q/x/zh/ch/sh 的声母自带元音（jee-/chir-），y 落在词中，不动。
+  lia→liah、lian→lien、liang→liahng、liao→liow、lie→lieh、liu→lio、lv→liu、lve→liueh。
+- **R2（hw/lw/nw→hoo/loo/noo）**：声母 h/l/n 后，w 开头韵母前插 oo。只动 h/l/n：sw-/gw-/kw-/dw-/tw- 本来就是英文词首（swan、Gwen、Kwan、dwarf、twin），不动；dzw-/tsw-（zuan/cuan 一类）是系统自定的 dz/ts 双字母声母加 w，另案，不动。
+  hua→hoowah、huai→hoowhy、huan→hoowan、huang→hoowahng、hui→hooway、huo→hoowaw、luan→loowan、luo→loowaw、nuan→noowan、nuo→noowaw。
+- **范围**：18 个音节（任务原案 16 个，核查发现 nuan、nuo 属同一类簇，一并修了）。核查结论：hue 等 h+y 音节不存在（üe 只跟 j/q/x/y），无需处理；sw- 3 个（suan=swan、sui=sway、suo=swaw）本来就能读，不在修复范围。
+- **冲突检查**：18 个新拼法彼此不重复、与未动的 397 个主选无一相撞；L1 主选原有的 15 组同形（en/un、e/i 中和，如 chirun←chen/chun、dzuh←ze/zi）未动，不属本次范围。
+- **落地**：音节总表 18 行主选改新拼法、备选留旧拼法（注明 V0.6 前主选）、状态标 V0.6；`gen_sim.py` 的 `candidates()` 同步改了拼合逻辑；全字表 1,938 字重生成；模拟器重生成。实现见《L1边界规则-V0.6.md》。

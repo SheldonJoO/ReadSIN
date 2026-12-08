@@ -90,6 +90,18 @@ def candidates(py):
         return [{'v':INIT[ini]+'?'+fin,'gap':True}]
 
     v = INIT[ini] + FIN[fin]
+    # V0.6 边界规则（2026-12-08，用户实测 lyo-duh-hwah 读不出来）：
+    # 机械拼合在裸辅音声母后接 y/w 开头韵母时，会拼出英文词首不存在的簇。
+    # R1：声母 l 后，y 开头韵母的 y 改拼 i（ly- 在英文词首不存在；ny-/by-/my-/dy-/ty-/gy-/ky-/hy- 本来就有，如 nylon/by/myth/dye/typhoon/gym/Kyoto/Hugh，不动）。
+    #     lia→liah、lian→lien、liang→liahng、liao→liaow、lie→lieh、liu→lio、lv→liu、lve→liueh。
+    # R2：声母 h/l/n 后，w 开头韵母前插 oo（hw-/lw-/nw- 在英文词首不存在；sw-/gw-/kw-/dw-/tw- 本来就有，如 swan/Gwen/Kwan/dwarf/twin，不动）。
+    #     hua→hoowah、huai→hoowhy、huan→hoowan、huang→hoowahng、hui→hooway、huo→hoowaw、
+    #     luan→loowan、luo→loowaw、nuan→noowan、nuo→noowaw。
+    # 任务原案两处笔误已按规则正：lian 应为 lien（非 lian）、huai 应为 hoowhy（非 hoowy）、luan 应为 loowan（非 looan）。
+    if ini == 'l' and FIN[fin].startswith('y'):
+        v = 'l' + 'i' + FIN[fin][1:]
+    elif ini in ('h', 'l', 'n') and FIN[fin].startswith('w'):
+        v = INIT[ini] + 'oo' + FIN[fin]
     cands = [{'v':v,'gap':False}]
     if fin == 'ai':
         cands.append({'v':INIT[ini]+'ay','gap':True})
@@ -100,10 +112,16 @@ def candidates(py):
 def main():
     import os
     root = os.path.dirname(os.path.abspath(__file__))
+    # 发布树布局：脚本在 03-工具/，数据在 02-数据表/；工作区平铺布局：全字表与脚本同目录。
     data_dir = os.path.join(root, '..', '02-数据表')
+    chart = '睿音-全字表-V0.6.csv'
+    if not os.path.exists(os.path.join(data_dir, chart)):
+        chart = '睿音-全字表-V0.3.csv'
+    if not os.path.exists(os.path.join(data_dir, chart)):
+        data_dir = root
     # 字表
     chars, syls = {}, {}
-    with open(os.path.join(data_dir, '睿音-全字表-V0.3.csv'), encoding='utf-8-sig') as f:
+    with open(os.path.join(data_dir, chart), encoding='utf-8-sig') as f:
         for row in csv.DictReader(f):
             ch = row['汉字']
             if len(ch) != 1: continue

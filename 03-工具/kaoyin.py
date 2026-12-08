@@ -8,6 +8,7 @@ import sys, csv, itertools, os
 # ---- 构件表：中文音节 -> (英文构件, 强度1-3) ----
 FRAG = {
  'xian':[('shel',3)], 'dong':[('don',3),('dun',2)], 'da':[('da',3)],
+ 'de':[('de',2)],  # V0.6：德的构件（Devon/Derek 的 de，读 duh）；此前未收录导致刘德华拼不出名
  'wei':[('vid',3),('wayn',2),('vic',2),('way',1),('viv',1)],
  'jie':[('jay',3)], 'sen':[('son',3)], 'tang':[('tom',3)],
  'mu':[('',3)], 'li':[('lee',3),('li',3),('ly',2),('ley',2)],
