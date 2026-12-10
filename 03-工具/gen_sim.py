@@ -16,12 +16,12 @@ FIN = {'a':'ah','o':'aw','e':'uh','i':'ee','u':'oo','v':'yu',
        'ing':'eeng','ong':'ohng','iong':'yohng','vn':'yun'}
 
 ZFULL = {'a':'ah','o':'aw','e':'uh','ai':'eye','ei':'ey','ao':'ow','ou':'oh',
-        'an':'an','en':'un','ang':'ahng','eng':'uhng','er':'er','ê':'eh',
+        'an':'an','en':'un','ang':'ahng','eng':'uhng','er':'ur','ê':'eh',
         'yi':'ee','ya':'yah','ye':'yeh','yao':'yow','you':'yo','yan':'yen',
         'yang':'yahng','ying':'eeng','yong':'yohng','yu':'yu','yue':'yueh',
         'yuan':'yuen','yun':'yun',
         'wu':'oo','wa':'wah','wo':'waw','wai':'why','wei':'way','wan':'wan',
-        'wang':'wahng','weng':'wuhng','wen':'wun','yin':'in'}
+        'wang':'wahng','weng':'wong','wen':'oon','yin':'een'}
 
 ZERO = {'a':'ah','o':'aw','e':'uh','ai':'eye','ei':'ey','ao':'ow','ou':'oh',
         'an':'an','en':'un','ang':'ahng','eng':'uhng','er':'er',
@@ -45,13 +45,13 @@ def split_py(py):
 def candidates(py):
     ini, fin = split_py(py)
     out = []
-    # 空韵
+    # 空韵（V0.7：第 1 项，ih 升主选；旧 uh/ir 形留作备选）
     if fin == 'i' and ini in ('z','c','s'):
         base = INIT[ini] + 'uh'
-        return [{'v':base,'gap':False},{'v':INIT[ini]+'ih','gap':True}]
+        return [{'v':INIT[ini]+'ih','gap':False},{'v':base,'gap':True}]
     if fin == 'i' and ini in ('zh','ch','sh','r'):
         base = INIT[ini] + 'ir'
-        return [{'v':base,'gap':False},{'v':INIT[ini]+'ih','gap':True}]
+        return [{'v':INIT[ini]+'ih','gap':False},{'v':base,'gap':True}]
     # ün（jun/qun/xun/yun）
     if fin == 'un' and ini in PAL:
         fin = 'vn'
@@ -63,24 +63,25 @@ def candidates(py):
     if ini == '':
         if py in ZFULL:
             v = ZFULL[py]
-            alt = {'er':'ur','ying':'eeng','yin':'een','wen':'oon','weng':'wong',
+            # V0.7：第 2 项，er/yin/wen/weng 的备选案已升主选（ZFULL 即新主选），旧主选留作备选
+            alt = {'er':'er','ying':'eeng','yin':'in','wen':'wun','weng':'wuhng',
                    'yi':'ee'}.get(py)
-            r = [{'v':v,'gap': py in ('er','yin','wen','weng')}]
+            r = [{'v':v,'gap':False}]
             if alt and alt != v: r.append({'v':alt,'gap':True})
             return r
         return [{'v':'?'+py,'gap':True}]
 
-    # 缺口韵母
+    # 缺口韵母 -in/-un（V0.7：第 2 项，备选案 -een/-oon 升主选；旧主选留作备选）
     if fin == 'in':
         v1 = INIT[ini] + 'in'
         v2 = INIT[ini].rstrip('e') + 'een' if ini in ('j','q','x') else INIT[ini]+'een'
-        return [{'v':v1,'gap':True},{'v':v2,'gap':True}]
+        return [{'v':v2,'gap':False},{'v':v1,'gap':True}]
     if fin == 'un':
         v1 = INIT[ini] + 'un'
         v2 = INIT[ini].rstrip('e') + 'oon' if ini in ('j','q','x') else INIT[ini]+'oon'
-        return [{'v':v1,'gap':True},{'v':v2,'gap':True}]
+        return [{'v':v2,'gap':False},{'v':v1,'gap':True}]
     if fin == 'er':
-        return [{'v':INIT[ini]+'er','gap':True},{'v':INIT[ini]+'ur','gap':True}]
+        return [{'v':INIT[ini]+'ur','gap':False},{'v':INIT[ini]+'er','gap':True}]
     if fin == 'e' and ini in ('',):
         return [{'v':'eh','gap':True}]
     if fin == 'ueng':
@@ -114,11 +115,15 @@ def main():
     root = os.path.dirname(os.path.abspath(__file__))
     # 发布树布局：脚本在 03-工具/，数据在 02-数据表/；工作区平铺布局：全字表与脚本同目录。
     data_dir = os.path.join(root, '..', '02-数据表')
-    chart = '睿音-全字表-V0.6.csv'
-    if not os.path.exists(os.path.join(data_dir, chart)):
-        chart = '睿音-全字表-V0.3.csv'
-    if not os.path.exists(os.path.join(data_dir, chart)):
+    chart = None
+    for cand in ('睿音-全字表-V0.7.csv', '睿音-全字表-V0.6.csv', '睿音-全字表-V0.3.csv'):
+        if os.path.exists(os.path.join(data_dir, cand)):
+            chart = cand; break
+    if chart is None:
         data_dir = root
+        for cand in ('睿音-全字表-V0.7.csv', '睿音-全字表-V0.6.csv', '睿音-全字表-V0.3.csv'):
+            if os.path.exists(os.path.join(data_dir, cand)):
+                chart = cand; break
     # 字表
     chars, syls = {}, {}
     with open(os.path.join(data_dir, chart), encoding='utf-8-sig') as f:
